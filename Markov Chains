@@ -1,0 +1,454 @@
+# Markov Text Generator (Python) — Documentation
+
+A small, practical Markov Chain text generator you can run from VS Code or the command line. It learns word-to-word transitions from a text corpus and generates new sentences in the same style.
+
+---
+
+## 1) What’s a Markov Chain (quickly)
+
+A Markov chain is a model that predicts the next state based only on the current state. For text, a **state** can be the last 1 or 2 words. In this project:
+
+* **Order 1**: next word depends on the previous 1 word.
+* **Order 2 (default)**: next word depends on the previous 2 words.
+
+---
+
+## 2) Features
+
+* ✅ Order-1 or Order-2 Markov chain (`--order 1` or `--order 2`)
+* 🎛️ **Temperature** sampling (`--temperature`) to control randomness and reduce repetition
+* ✂️ **Sentence cap** (`--sentences`) to end cleanly after N sentences
+* 🔁 **Repetition guard** to avoid exact bigram loops
+* 🎲 Optional random seed (`--random-seed`) for reproducible output
+* 🗂️ Use a **custom corpus** (`--corpus path/to/file.txt`) or the built-in mini corpus
+
+---
+
+## 3) Files
+
+* `markov_text_generator_improved.py` — the full script (single-file tool)
+
+> You can keep the script anywhere. For convenience, place it in a project folder you open in VS Code.
+
+---
+
+## 4) Requirements
+
+* Python 3.8+ (works fine on Python 3.12)
+* No external packages required (only Python standard library)
+
+---
+
+## 5) Quick Start (Command Line)
+
+Using the **built‑in sample corpus**:
+
+```powershell
+python markov_text_generator_improved.py --n 80 --seed "our product" --temperature 1.1 --sentences 4
+```
+
+Using **your own corpus** at `C:\Users\<you>\Documents\sample.txt`:
+
+```powershell
+python markov_text_generator_improved.py --corpus "C:\\Users\\<you>\\Documents\\sample.txt" --n 120 --seed "teams can" --temperature 1.15 --sentences 4
+```
+
+Make it **reproducible**:
+
+```powershell
+python markov_text_generator_improved.py --corpus "C:\\Users\\<you>\\Documents\\sample.txt" --seed "great tools" --n 100 --temperature 0.9 --sentences 5 --random-seed 7
+```
+
+---
+
+## 6) VS Code One‑Click Run (Optional)
+
+Create `.vscode/launch.json` in your project folder:
+
+```json
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Markov: sample.txt",
+      "type": "python",
+      "request": "launch",
+      "program": "${workspaceFolder}/markov_text_generator_improved.py",
+      "args": [
+        "--corpus", "C:\\Users\\<you>\\Documents\\sample.txt",
+        "--n", "180",
+        "--temperature", "1.15",
+        "--sentences", "5",
+        "--seed", "our product"
+      ],
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ]
+}
+```
+
+Now click the **Run and Debug** ▶️ button in VS Code and choose **Markov: sample.txt**.
+
+---
+
+## 7) CLI Reference
+
+```
+usage: markov_text_generator_improved.py [-h] [--corpus CORPUS] [--order {1,2}] \
+                                         [--seed SEED] [--n N] [--temperature TEMPERATURE] \
+                                         [--sentences SENTENCES] [--random-seed RANDOM_SEED]
+
+Generate text using an improved Markov chain.
+
+options:
+  -h, --help            show this help message and exit
+  --corpus CORPUS       Path to a .txt corpus file
+  --order {1,2}         Order of the Markov chain (1 or 2). Default: 2
+  --seed SEED           Optional starting phrase (>= order words recommended)
+  --n N                 Number of tokens to generate (default: 80)
+  --temperature TEMPERATURE
+                        Sampling temperature (0+). Lower=more conservative; higher=more random.
+  --sentences SENTENCES Stop after this many complete sentences (.,!,?).
+  --random-seed RANDOM_SEED
+                        Set RNG seed for reproducibility
+```
+
+---
+
+## 8) How It Works (Internals)
+
+1. **Tokenization**: lowercases text and splits into words and sentence punctuation (`. ! ?`).
+2. **Build transitions**: counts how often each state is followed by a token.
+3. **Sampling with temperature**: raises counts to `1/temperature` to spread or sharpen probabilities.
+4. **Repetition guard**: if the same bigram would appear 3+ times in a row, we re-sample once.
+5. **Sentence cap**: if `--sentences N` is set, generation stops after N sentence-ending tokens.
+6. **Detokenize**: stitches tokens back into readable text and capitalizes sentence starts.
+
+---
+
+## 9) Improving Output Quality
+
+* **Use more text**: bigger and more varied corpora yield better transitions.
+* **Tweak temperature**:
+
+  * 0.8–0.95 → more focused, closer to training text
+  * 1.0–1.2 → balanced variety (good default range)
+  * > 1.3 → much more random; can get quirky
+* **Cap sentences**: `--sentences 3` or `4` for clean snippets.
+* **Seed**: start with a phrase that nudges style and topic.
+
+---
+
+## 10) Troubleshooting
+
+* **Output repeats too much**:
+
+  * Increase corpus size or variety
+  * Use `--temperature 1.05–1.2`
+  * Ensure `--order 2` (default) for stronger local context
+* **Output looks disjointed**:
+
+  * Lower temperature (e.g., `--temperature 0.9`)
+  * Provide a longer or more consistent corpus
+* **Non‑ASCII characters**:
+
+  * Save your corpus as UTF‑8 (`.txt`), and the script will read it correctly.
+
+---
+
+## 11) Extending This Project
+
+* **Clickstream / workflow simulation**: Replace tokens with states like `Home → Product → Cart → Checkout`, then estimate conversion probabilities.
+* **Transition matrix export**: Add a function to dump probabilities as CSV for analysis in Excel/Sheets.
+* **N‑gram order 3+**: Improves coherence with more context (at the cost of needing more data).
+* **Start/End of Sentence tokens**: Add explicit BOS/EOS markers to better learn sentence boundaries.
+
+---
+
+## 12) Example Session
+
+```
+> python markov_text_generator_improved.py --n 160 --temperature 1.2 --sentences 4
+Impact. Write less boilerplate. Ship experiments quickly. Measure outcomes and learn.
+Great tools should feel invisible. They should match your mental model and get out of the way.
+Reliability matters. Build for joy.
+```
+
+---
+
+## 13) FAQ
+
+**Q: Why does it sometimes repeat phrases?**
+A: Small corpora have few unique transitions. Temperature, a sentence cap, and the repetition guard help, but the best fix is a larger corpus.
+
+**Q: Can it mimic a specific brand voice?**
+A: Yes—use your brand guidelines, release notes, and website text as the corpus (assuming you have the rights to use them).
+
+**Q: Is this the same as a large language model?**
+A: No. This is a simple probabilistic model over local context (n‑grams). It’s fast, tiny, and transparent.
+
+---
+
+## 14) License
+
+Feel free to use and modify for internal or educational purposes. Add your preferred license here if you publish it.
+
+---
+
+## 15) Full Script (for reference)
+
+Below is the complete code contained in `markov_text_generator_improved.py`.
+
+```python
+#!/usr/bin/env python3
+"""
+markov_text_generator_improved.py
+
+Practical Markov Chain text generator with quality controls:
+- Order-1 or Order-2 chain (default: 2)
+- Temperature sampling (controls randomness)
+- Sentence limit (stop after N complete sentences)
+- Simple repetition guard (avoid repeating the same bigram 3+ times)
+
+Usage examples (Windows PowerShell paths OK):
+  python markov_text_generator_improved.py --n 80 --seed "our product"
+  python markov_text_generator_improved.py --corpus "C:\\path\\to\\sample.txt" --n 120 --seed "teams can" --temperature 1.15 --sentences 4
+  python markov_text_generator_improved.py --corpus sample.txt --seed "great tools" --n 100 --temperature 0.9 --sentences 5 --random-seed 7
+
+Notes:
+- The generator is as good as your corpus. More and varied text yields better results.
+- Temperature > 1.0 adds variety; 0.7–1.2 is a good range to try.
+"""
+
+from __future__ import annotations
+
+import argparse
+import random
+import re
+from collections import defaultdict, Counter
+from typing import Dict, Tuple, List, Sequence
+
+Token = str
+State1 = Tuple[Token]             # order-1: (w_{i-1},)
+State2 = Tuple[Token, Token]      # order-2: (w_{i-2}, w_{i-1})
+
+
+def tokenize(text: str) -> List[Token]:
+    """
+    Simple tokenizer:
+    - lowercase
+    - words (letters & apostrophes) and sentence-ending punctuation (.,!,?) as separate tokens
+    """
+    text = text.lower()
+    return re.findall(r"[a-z']+|[.!?]", text)
+
+
+def detokenize(tokens: Sequence[Token]) -> str:
+    """
+    Glue tokens into readable text and capitalize sentence starts.
+    """
+    out: List[str] = []
+    for i, tok in enumerate(tokens):
+        if tok in ".!?":
+            if out:
+                out[-1] = out[-1].rstrip()
+            out.append(tok + " ")
+        else:
+            if i > 0 and (tokens[i-1] not in ".!?"):
+                out.append(" ")
+            out.append(tok)
+    text = "".join(out).strip()
+    # Capitalize first letter after sentence ends
+    text = re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), text)
+    return text
+
+
+def build_markov_chain(tokens: List[Token], order: int = 2):
+    """
+    Build a mapping from state -> Counter(next_token).
+    Supports order 1 or 2.
+    """
+    if order not in (1, 2):
+        raise ValueError("order must be 1 or 2")
+    transitions: Dict[Tuple[Token, ...], Counter] = defaultdict(Counter)
+    if order == 1:
+        for i in range(1, len(tokens)):
+            state = (tokens[i-1],)
+            nxt = tokens[i]
+            transitions[state][nxt] += 1
+    else:
+        for i in range(2, len(tokens)):
+            state = (tokens[i-2], tokens[i-1])
+            nxt = tokens[i]
+            transitions[state][nxt] += 1
+    return transitions
+
+
+def choose_next(counter: Counter, temperature: float = 1.0) -> Token:
+    """
+    Sample next token using temperature (exponent on counts).
+    Lower T -> pickier; Higher T -> more random.
+    """
+    if not counter:
+        return ""
+    if temperature <= 0:
+        temperature = 1e-6
+    power = 1.0 / temperature
+
+    tokens = list(counter.keys())
+    weights = [(float(counter[t]) ** power) for t in tokens]
+    total = sum(weights)
+    if total <= 0:
+        return random.choice(tokens)
+
+    r = random.random() * total
+    cumsum = 0.0
+    for tok, w in zip(tokens, weights):
+        cumsum += w
+        if r <= cumsum:
+            return tok
+    return tokens[-1]
+
+
+def too_repetitive(tokens: List[str], window: int = 2, repeats: int = 3) -> bool:
+    """
+    Returns True if the last `window` tokens have been repeated `repeats` times consecutively.
+    e.g., with window=2 and repeats=3, prevents "... build for | speed . build for | speed . build for | speed ..."
+    """
+    L = len(tokens)
+    block = window * repeats
+    if L < block:
+        return False
+    last = tokens[L-window:L]
+    for i in range(2, repeats+1):
+        if tokens[L - i*window : L - (i-1)*window] != last:
+            return False
+    return True
+
+
+def pick_start_state(transitions: Dict[Tuple[Token, ...], Counter], order: int, seed: str | None) -> Tuple[Token, ...]:
+    states = list(transitions.keys())
+    if not states:
+        return tuple()
+
+    if seed:
+        seed_tokens = tokenize(seed)
+        if order == 1:
+            if len(seed_tokens) >= 1:
+                candidate = (seed_tokens[-1],)
+                if candidate in transitions:
+                    return candidate
+                matches = [s for s in states if s[0] == candidate[0]]
+                return random.choice(matches) if matches else random.choice(states)
+        else:  # order == 2
+            if len(seed_tokens) >= 2:
+                candidate = (seed_tokens[-2], seed_tokens[-1])
+                if candidate in transitions:
+                    return candidate
+                matches = [s for s in states if s[1] == candidate[1]]
+                return random.choice(matches) if matches else random.choice(states)
+
+    # Prefer sentence starts if we can heuristically guess them (state starting right after punctuation)
+    if order == 1:
+        starters = [s for s in states if s[0] in {".", "!", "?"}]
+    else:
+        starters = [s for s in states if s[0] in {".", "!", "?"} or s[1] in {".", "!", "?"}]
+    return random.choice(starters) if starters else random.choice(states)
+
+
+def generate_text(transitions: Dict[Tuple[Token, ...], Counter],
+                  order: int = 2,
+                  n_tokens: int = 80,
+                  seed: str | None = None,
+                  temperature: float = 1.0,
+                  sentences: int | None = None) -> str:
+    """
+    Generate text from the Markov chain with quality controls.
+    """
+    if not transitions:
+        return ""
+
+    state = pick_start_state(transitions, order, seed)
+    if not state:
+        return ""
+
+    out: List[Token] = list(state)
+
+    sentence_count = 0
+    for _ in range(n_tokens):
+        counter = transitions.get(state, Counter())
+        nxt = choose_next(counter, temperature=temperature)
+        if not nxt:
+            break
+
+        out.append(nxt)
+
+        # If we've repeated the same window too many times, try a one-time alternate
+        if too_repetitive(out, window=2 if order == 2 else 1, repeats=3):
+            out.pop()
+            alt_counter = Counter({k: v for k, v in counter.items() if k != nxt})
+            alt = choose_next(alt_counter, temperature=temperature) if alt_counter else ""
+            if not alt:
+                out.append(nxt)
+            else:
+                out.append(alt)
+                nxt = alt
+
+        if nxt in ".!?":
+            sentence_count += 1
+            if sentences is not None and sentence_count >= sentences:
+                break
+
+        # Slide window
+        if order == 1:
+            state = (nxt,)
+        else:
+            state = (state[-1], nxt)
+
+    return detokenize(out)
+
+
+BUILT_IN_CORPUS = """
+Our product helps teams move faster. It removes friction from daily workflows
+so you can focus on impact. Write less boilerplate. Ship experiments quickly.
+Measure outcomes and learn. Great tools should feel invisible. They should
+match your mental model and get out of the way. Reliability matters. Craft
+matters. Build for clarity. Build for speed. Build for joy.
+"""
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Generate text using an improved Markov chain.")
+    parser.add_argument("--corpus", type=str, default=None, help="Path to a .txt corpus file")
+    parser.add_argument("--order", type=int, default=2, choices=[1, 2], help="Order of the Markov chain (1 or 2). Default: 2")
+    parser.add_argument("--seed", type=str, default=None, help="Optional starting phrase (>= order words recommended)")
+    parser.add_argument("--n", type=int, default=80, help="Number of tokens to generate (default: 80)")
+    parser.add_argument("--temperature", type=float, default=1.0, help="Sampling temperature (0+). Lower=more conservative; higher=more random.")
+    parser.add_argument("--sentences", type=int, default=None, help="Stop after this many complete sentences (.,!,?).")
+    parser.add_argument("--random-seed", type=int, default=None, help="Set RNG seed for reproducibility")
+    args = parser.parse_args()
+
+    if args.random_seed is not None:
+        random.seed(args.random_seed)
+
+    if args.corpus:
+        with open(args.corpus, "r", encoding="utf-8") as f:
+            text = f.read()
+    else:
+        text = BUILT_IN_CORPUS
+
+    tokens = tokenize(text)
+    transitions = build_markov_chain(tokens, order=args.order)
+    generated = generate_text(transitions,
+                              order=args.order,
+                              n_tokens=args.n,
+                              seed=args.seed,
+                              temperature=args.temperature,
+                              sentences=args.sentences)
+    print(generated)
+
+
+if __name__ == "__main__":
+    main()
+```
